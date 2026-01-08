@@ -1,6 +1,7 @@
 """Command-line interface for Git Analyzer."""
 
 import sys
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
 from .git_analysis import GitAnalyzer
+from .html_report import HTMLReportGenerator
 from .llm_analyzer import LLMAnalyzer
 from .report import ReportGenerator
 
@@ -71,13 +73,31 @@ def prompt_for_dates() -> tuple[str, str]:
     "-o",
     "output_path",
     type=click.Path(),
-    help="Output file path for the report (default: ./report.md)",
+    help="Output file path for the report",
+)
+@click.option(
+    "--format",
+    "-f",
+    "output_format",
+    type=click.Choice(["html", "markdown", "md"], case_sensitive=False),
+    default="html",
+    help="Output format: html (default) or markdown",
+)
+@click.option(
+    "--open",
+    "-O",
+    "open_browser",
+    is_flag=True,
+    default=False,
+    help="Open HTML report in browser after generation",
 )
 def main(
     repo_path: str | None,
     start_date: str | None,
     end_date: str | None,
     output_path: str | None,
+    output_format: str,
+    open_browser: bool,
 ) -> None:
     """Analyze a Git repository and generate a work/effort report.
 
@@ -87,6 +107,8 @@ def main(
     Examples:
 
         git-analyzer ./my-project --start 20240101 --end 20240131
+
+        git-analyzer ./my-project -s 20240101 -e 20240131 --format html --open
 
         git-analyzer  # Interactive mode
     """
@@ -132,12 +154,20 @@ def main(
         console.print("[red]Error: Start date must be before end date[/red]")
         raise SystemExit(1)
 
+    # Determine output format and extension
+    is_html = output_format.lower() == "html"
+    extension = ".html" if is_html else ".md"
+
     # Set default output path
     if not output_path:
-        output_path = f"report_{start_date}_{end_date}.md"
+        output_path = f"report_{start_date}_{end_date}{extension}"
+    elif not output_path.endswith(extension):
+        # Ensure correct extension
+        output_path = str(Path(output_path).with_suffix(extension))
 
     console.print(f"\n[dim]Repository:[/dim] {repo_path}")
     console.print(f"[dim]Period:[/dim] {start_dt.date()} to {end_dt.date()}")
+    console.print(f"[dim]Format:[/dim] {'HTML' if is_html else 'Markdown'}")
     console.print(f"[dim]Output:[/dim] {output_path}\n")
 
     try:
@@ -187,7 +217,10 @@ def main(
 
             # Generate report
             progress.update(task, description="Generating report...")
-            report_gen = ReportGenerator()
+            if is_html:
+                report_gen = HTMLReportGenerator()
+            else:
+                report_gen = ReportGenerator()
             report = report_gen.generate(analysis, feature_analysis)
             report_path = report_gen.save(report, output_path)
             progress.update(task, description="[green]Report generated[/green]")
@@ -197,6 +230,11 @@ def main(
         _display_summary(analysis, feature_analysis)
 
         console.print(f"\n[green bold]Report saved to:[/green bold] {report_path}")
+
+        # Open in browser if requested
+        if open_browser and is_html:
+            console.print("[dim]Opening report in browser...[/dim]")
+            webbrowser.open(f"file://{report_path.resolve()}")
 
     except ValueError as e:
         console.print(f"\n[red bold]Error:[/red bold] {e}")

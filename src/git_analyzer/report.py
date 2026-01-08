@@ -197,12 +197,12 @@ Based on LLM analysis of commit complexity and volume:
 > Actual effort may vary based on code complexity, testing requirements, and team dynamics."""
 
     def _generate_commit_log(self, analysis: AnalysisResult) -> str:
-        """Generate commit log section."""
+        """Generate commit log section with collapsible details."""
         if not analysis.commits:
-            return "## Recent Commits\n\nNo commits found in the analysis period."
+            return "## Commit Log\n\nNo commits found in the analysis period."
 
-        # Show up to 50 most recent commits
-        commits = analysis.commits[:50]
+        # Include ALL commits
+        commits = analysis.commits
 
         rows = []
         for c in commits:
@@ -215,15 +215,18 @@ Based on LLM analysis of commit complexity and volume:
             )
 
         table = "\n".join(rows)
-        note = ""
-        if len(analysis.commits) > 50:
-            note = f"\n\n*Showing 50 of {len(analysis.commits)} commits*"
 
+        # Use HTML details/summary for collapsible section (works in GitHub Markdown)
         return f"""## Commit Log
+
+<details>
+<summary>Click to expand all {len(commits)} commits</summary>
 
 | SHA | Date | Author | Message | Changes |
 |-----|------|--------|---------|---------|
-{table}{note}"""
+{table}
+
+</details>"""
 
     def _generate_footer(self) -> str:
         """Generate report footer."""

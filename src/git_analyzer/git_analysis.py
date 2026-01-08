@@ -1,6 +1,7 @@
 """Git repository analysis module."""
 
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -8,6 +9,126 @@ from typing import Iterator
 
 from git import Repo
 from git.objects.commit import Commit
+
+
+@dataclass
+class MailmapEntry:
+    """A single mailmap entry mapping an email/name to canonical values."""
+
+    canonical_name: str
+    canonical_email: str
+    commit_name: str | None = None
+    commit_email: str | None = None
+
+
+class Mailmap:
+    """Parses and applies .mailmap file mappings.
+
+    The .mailmap format supports these patterns:
+    - Proper Name <proper@email.com>
+    - <proper@email.com> <commit@email.com>
+    - Proper Name <proper@email.com> <commit@email.com>
+    - Proper Name <proper@email.com> Commit Name <commit@email.com>
+
+    See: https://git-scm.com/docs/gitmailmap
+    """
+
+    # Regex to parse mailmap lines
+    # Matches: Name <email> [Name2 <email2>]
+    MAILMAP_PATTERN = re.compile(
+        r"^(?P<name1>[^<]*?)\s*<(?P<email1>[^>]+)>"
+        r"(?:\s+(?P<name2>[^<]*?)\s*<(?P<email2>[^>]+)>)?$"
+    )
+
+    def __init__(self, repo_path: Path):
+        """Initialize mailmap from a repository.
+
+        Args:
+            repo_path: Path to the Git repository.
+        """
+        self.entries: list[MailmapEntry] = []
+        self._email_map: dict[str, tuple[str, str]] = {}  # email -> (name, email)
+        self._name_email_map: dict[tuple[str, str], tuple[str, str]] = {}
+
+        mailmap_path = repo_path / ".mailmap"
+        if mailmap_path.exists():
+            self._parse_mailmap(mailmap_path)
+
+    def _parse_mailmap(self, mailmap_path: Path) -> None:
+        """Parse a .mailmap file.
+
+        Args:
+            mailmap_path: Path to the .mailmap file.
+        """
+        try:
+            content = mailmap_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return
+
+        for line in content.splitlines():
+            line = line.strip()
+            # Skip comments and empty lines
+            if not line or line.startswith("#"):
+                continue
+
+            match = self.MAILMAP_PATTERN.match(line)
+            if not match:
+                continue
+
+            name1 = match.group("name1").strip()
+            email1 = match.group("email1").strip().lower()
+            name2 = match.group("name2")
+            email2 = match.group("email2")
+
+            if name2:
+                name2 = name2.strip()
+            if email2:
+                email2 = email2.strip().lower()
+
+            entry = MailmapEntry(
+                canonical_name=name1 if name1 else None,
+                canonical_email=email1,
+                commit_name=name2,
+                commit_email=email2,
+            )
+            self.entries.append(entry)
+
+            # Build lookup maps
+            if email2:
+                # Map commit email to canonical
+                self._email_map[email2] = (name1 or name2 or "", email1)
+                if name2:
+                    # Also map name+email combination
+                    self._name_email_map[(name2.lower(), email2)] = (name1, email1)
+            elif name1 and email1:
+                # Just canonical name/email, map the email
+                self._email_map[email1] = (name1, email1)
+
+    def resolve(self, name: str, email: str) -> tuple[str, str]:
+        """Resolve a name and email to canonical values.
+
+        Args:
+            name: Commit author name.
+            email: Commit author email.
+
+        Returns:
+            Tuple of (canonical_name, canonical_email).
+        """
+        email_lower = email.lower()
+        name_lower = name.lower()
+
+        # First try exact name+email match
+        if (name_lower, email_lower) in self._name_email_map:
+            return self._name_email_map[(name_lower, email_lower)]
+
+        # Then try email-only match
+        if email_lower in self._email_map:
+            canonical_name, canonical_email = self._email_map[email_lower]
+            # If canonical name is empty, keep original name
+            return (canonical_name or name, canonical_email)
+
+        # No mapping found, return original
+        return (name, email)
 
 
 @dataclass
@@ -124,6 +245,7 @@ class GitAnalyzer:
         if not (self.repo_path / ".git").exists():
             raise ValueError(f"Not a valid Git repository: {repo_path}")
         self.repo = Repo(self.repo_path)
+        self.mailmap = Mailmap(self.repo_path)
 
     def analyze(
         self,
@@ -273,10 +395,15 @@ class GitAnalyzer:
             # Some commits may have issues with diff calculation
             pass
 
+        # Apply mailmap to resolve canonical name/email
+        author_name, author_email = self.mailmap.resolve(
+            commit.author.name, commit.author.email
+        )
+
         return CommitInfo(
             sha=commit.hexsha[:8],
-            author=commit.author.name,
-            author_email=commit.author.email,
+            author=author_name,
+            author_email=author_email,
             date=datetime.fromtimestamp(commit.committed_date),
             message=commit.message.strip(),
             files_changed=files_changed,
@@ -290,6 +417,8 @@ class GitAnalyzer:
     ) -> dict[str, ContributorStats]:
         """Aggregate statistics per contributor.
 
+        Uses canonical email (from mailmap) as the key for grouping.
+
         Args:
             commits: List of commits to aggregate.
 
@@ -299,14 +428,16 @@ class GitAnalyzer:
         contributors: dict[str, ContributorStats] = {}
 
         for commit in commits:
-            email = commit.author_email.lower()
-            if email not in contributors:
-                contributors[email] = ContributorStats(
+            # Use canonical email as the key (already resolved via mailmap)
+            email_key = commit.author_email.lower()
+
+            if email_key not in contributors:
+                contributors[email_key] = ContributorStats(
                     name=commit.author,
-                    email=email,
+                    email=commit.author_email,
                 )
 
-            stats = contributors[email]
+            stats = contributors[email_key]
             stats.commits += 1
             stats.insertions += commit.insertions
             stats.deletions += commit.deletions
