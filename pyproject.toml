@@ -1,0 +1,23 @@
+[project]
+name = "git-analyzer"
+version = "0.1.0"
+description = "Analyze Git repositories to create reports about work and effort by contributors"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "gitpython>=3.1.0",
+    "langchain-openai>=0.3.0",
+    "python-dotenv>=1.0.0",
+    "click>=8.1.0",
+    "rich>=13.0.0",
+]
+
+[project.scripts]
+git-analyzer = "git_analyzer.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/git_analyzer"]
