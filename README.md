@@ -10,6 +10,12 @@ Git Analyzer is a Python-based tool that analyzes Git repositories to generate c
 -   **Flexible Output**: Supports both HTML and Markdown report formats.
 -   **Date Filtering**: Analyze commits within a specific date range.
 
+## Sample Reports
+
+Check out the [examples](examples/) folder for sample outputs:
+-   [HTML Report Sample](examples/sample_report.html)
+-   [Markdown Report Sample](examples/sample_report.md)
+
 ## Prerequisites
 
 -   Python 3.12 or higher
