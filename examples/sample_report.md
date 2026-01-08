@@ -3,13 +3,13 @@
 **Repository:** `git-analyzer`
 **Path:** `C:\DevOps\git-analyzer`
 **Analysis Period:** 2026-01-01 to 2026-12-31
-**Generated:** 2026-01-09 00:22:06
+**Generated:** 2026-01-09 00:30:02
 
 ## Repository Overview
 
 | Metric | Value |
 |--------|-------|
-| Total Files | 16 |
+| Total Files | 19 |
 | Total Lines of Code | 2,938 |
 | Python Files | 6 |
 | Python Lines | 2,938 |
@@ -22,10 +22,10 @@
 
 | Metric | Value |
 |--------|-------|
-| Total Commits | 3 |
-| Total Lines Changed | 4,226 |
-| Lines Added | 4,119 |
-| Lines Deleted | 107 |
+| Total Commits | 5 |
+| Total Lines Changed | 5,735 |
+| Lines Added | 5,627 |
+| Lines Deleted | 108 |
 | Contributors | 1 |
 | Features Developed | 2 |
 | Bug Fixes | 0 |
@@ -33,27 +33,27 @@
 
 ### LLM Analysis Summary
 
-Work covers an initial end-to-end project implementation, followed by a significant enhancement to support HTML reporting (plus repository hygiene via .mailmap), and concludes with a full README providing setup and usage guidance.
+Development started with an initial functional release of the project, followed by a substantial enhancement to support HTML report generation (plus repository hygiene via .mailmap). The remainder of the work focused on documentation: a full README, extensive example content, and a screenshot to improve onboarding and clarity.
 
 ## Contributors
 
 | Name | Commits | Insertions | Deletions | Total Changes |
 |------|---------|------------|-----------|---------------|
-| Emanuele Meazzo | 3 | 4,119 | 107 | 4,226 |
+| Emanuele Meazzo | 5 | 5,627 | 108 | 5,735 |
 
 ## Features & Work Items
 
 ### New Features (2)
 
-- **Initial project implementation (v1)**: Introduced the first working version of the project, adding the core codebase and initial structure across multiple files.
+- **Initial project implementation (first working version)**: Introduced the initial codebase and core functionality for the project (baseline implementation across multiple files).
   - Commits: `e3076a49`
-- **HTML report generation support + contributor mailmap**: Added HTML report output/support (substantial code and changes across several files) and included a .mailmap for author identity normalization in Git history.
+- **HTML report generation support + contributor mailmap**: Added HTML report output support (significant code additions/changes) and included a .mailmap for author identity normalization.
   - Commits: `af5a3c32`
 
 ### Documentation (1)
 
-- **Project README documentation**: Added a comprehensive README with project description, feature list, installation instructions, and usage examples.
-  - Commits: `4ece841e`
+- **Documentation: README, usage, examples, and screenshot**: Created and iterated on README documentation, added extensive examples, and included a screenshot to improve usability and presentation.
+  - Commits: `4ece841e, babcbc0d, 8787018d`
 
 ## Effort Estimation
 
@@ -61,10 +61,10 @@ Based on LLM analysis of commit complexity and volume:
 
 | Metric | Value |
 |--------|-------|
-| **Estimated Total Hours** | 18.0 hours |
-| **Estimated Work Days** | 2.2 days (8-hour days) |
-| **Average per Contributor** | 18.0 hours |
-| **Hours per Commit** | 6.0 hours | (average)
+| **Estimated Total Hours** | 22.0 hours |
+| **Estimated Work Days** | 2.8 days (8-hour days) |
+| **Average per Contributor** | 22.0 hours |
+| **Hours per Commit** | 4.4 hours | (average)
 
 > **Note:** These estimates are based on AI analysis of commit messages and change volumes.
 > Actual effort may vary based on code complexity, testing requirements, and team dynamics.
@@ -72,10 +72,12 @@ Based on LLM analysis of commit complexity and volume:
 ## Commit Log
 
 <details>
-<summary>Click to expand all 3 commits</summary>
+<summary>Click to expand all 5 commits</summary>
 
 | SHA | Date | Author | Message | Changes |
 |-----|------|--------|---------|---------|
+| `8787018d` | 2026-01-09 | Emanuele Meazzo | Added screenshot to readme page | +4/-1 |
+| `babcbc0d` | 2026-01-09 | Emanuele Meazzo | Added examples | +1504/-0 |
 | `4ece841e` | 2026-01-09 | Emanuele Meazzo | Initial commit of README.md with project description, featur... | +98/-0 |
 | `af5a3c32` | 2026-01-09 | Emanuele Meazzo | Added HTML report support and mailmap | +2031/-107 |
 | `e3076a49` | 2026-01-08 | Emanuele Meazzo | First Version | +1990/-0 |
